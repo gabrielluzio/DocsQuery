@@ -9,8 +9,10 @@ from fastapi import HTTPException
 from argon2.exceptions import VerifyMismatchError
 from jwt_handler import gerar_token
 from service_ia import analisar
-from routes_documentos import documentos_pdf
 from dependencies import obter_usuario_id
+from chunks import chunks_por_usuario
+
+
 
 
 Router = APIRouter(prefix = "/auth", tags = ["/auth"]) 
@@ -63,11 +65,16 @@ def rota_login(pylogin: login, db: Session = Depends(get_db)):
      }
 
 
-@Router.post("/pergunta_usuario", dependencies=[Depends(obter_usuario_id)])
-def funcao_pergunta(pergunta_local:pergunta_pydantic):
-    pergunta_final = pergunta_local.parametro_pergunta
-    resposta = analisar(documentos_pdf, pergunta_final)
-    return resposta
+@Router.post("/pergunta_usuario")
+def funcao_pergunta(pergunta_local:pergunta_pydantic,   usuario_id: int = Depends(obter_usuario_id)):
+     chunks = chunks_por_usuario.get(usuario_id)
+
+     if not chunks: # identifica se existe um chunks, caso não, retorna um erro
+         raise HTTPException(status_code=404, detail="Envie um PDF antes de fazer perguntas.")
+     
+     pergunta_final = pergunta_local.parametro_pergunta
+     return analisar(chunks, pergunta_final)#retorno para o gemini
+     
 
   
 

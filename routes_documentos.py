@@ -3,13 +3,14 @@ from fastapi import APIRouter, Depends
 from fastapi import  HTTPException
 import pymupdf
 from dependencies import obter_usuario_id
+from chunks import criar_chunks, chunks_por_usuario
+from service_ia import analisar
 
 
 Router_documentos = APIRouter(prefix= "/documentos", tags=["documentos"], dependencies=[Depends(obter_usuario_id)])
 
-documentos_pdf = {}
 @Router_documentos.post("/criar_documentos")
-async def upload_file(arquivo: UploadFile):
+async def upload_file(arquivo: UploadFile, usuario_id:int = Depends(obter_usuario_id)):
     
     tamanho_mxm = 10 * 1024 * 1024 # Define o tamanho máximo permitido para o arquivo, em bytes (10 MB).
     tamanho_arquivo = arquivo.size # Obtém o tamanho do arquivo enviado e armazena na variável tamanho_arquivo.
@@ -44,7 +45,8 @@ async def upload_file(arquivo: UploadFile):
 
     
     #faz o tratamento de erros para arquivo sem texto extraivel, e faz a iteração de cada apgina do documento para extrair conteudo das apginas de forma separada. 
-    paginas_pdf = {}
+
+    paginas = []
     try:
         for page in documento_aberto_pymu: #Percorre todas as páginas do documento PDF.
             texto_pdf = page.get_text() # 	Extrai o texto da página atual do PDF.
@@ -53,11 +55,16 @@ async def upload_file(arquivo: UploadFile):
                         status_code=422,
                         detail=f"Pagina {page.number+1} não possui texto extraível"
                 )
-
-            #dicionario para facilitar a entrega de conteudo para o GEMINI. 
-            documentos_pdf [page.number+1] = texto_pdf
-        return documentos_pdf
+            paginas.append(texto_pdf) #lista criada para armazenar os textos extraidos. 
            
     finally:
-        documento_aberto_pymu.close()
+         documento_aberto_pymu.close()
+
     
+    texto_completo = "\n".join(paginas) # juntando a lista paginas com uma quebra de linha para separar uma pagina da outra do pdf
+    chunks = criar_chunks(texto_completo)# chamando a funçao para criar os chunks do texto extraido
+
+    chunks_por_usuario[usuario_id] = chunks  # adicionando chunks ja criados no dicionario "chunks_por_usuario"
+    return {"mensagem": f"documento processado com sucesso."}
+
+
