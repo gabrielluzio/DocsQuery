@@ -28,7 +28,7 @@ def criar_chunks(texto, tamanho_maximo=150, overlap=30):
             chunk_atual +=  texto_divido #adiciona nova frase no chunck
 
         else:
-            #se nao salva o chunk anterior 
+            #se nao, salva o chunk anterior 
             if chunk_atual:
                 lista_chunks.append(chunk_atual)
 
