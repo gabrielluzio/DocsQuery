@@ -1,10 +1,12 @@
 import jwt
 from datetime import datetime, timedelta, timezone
 from jwt.exceptions import InvalidTokenError
+import os
+
 
 
 #gerar tokens jwt
-chave_jwt = "fbc87479a5f7069f6d281fdc663acabf195e6c018e63f718612a37c7887d86b2"
+chave_jwt = os.getenv("CHAVE_JWT")
 algoritmo_jwt = "HS256"
 
 def gerar_token(usuario_id):
