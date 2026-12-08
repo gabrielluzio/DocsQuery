@@ -1,17 +1,30 @@
 from sentence_transformers import SentenceTransformer
-from chunks import chunks_por_usuario
 
-modelo_embedding = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B") # modelo de embedding 
 
-def gerar_embedding(usuario_id: int, query, top_k: int = 3):
-    documents = chunks_por_usuario.get(usuario_id)
+"""
+função para carregar o modelo de embedding, para ser reutilizado nas funções uqe vão gerar embeddings
+"""
+def carregar_modelo_embedding():
+     model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2") #modelo
+     return model
+modelo_de_embedding = carregar_modelo_embedding() # instanciando a função que carrega o modelo em uma variavel 
 
-    if not documents:
-        return []   # esse usuário ainda não tem chunks
 
-    pergunta_embedding = modelo_embedding.encode_query(query)
-    chunks_embedding = modelo_embedding.encode_document(documents)
+"""
+função para gerar embeddings dos chunks. 
+"""
+def gerar_embeddings_chunks(chunks):
+    model = modelo_de_embedding
+    sentences = chunks
+    embeddings1 = model.encode(sentences)
+    return embeddings1
 
-    scores = modelo_embedding.similarity(pergunta_embedding, chunks_embedding)[0]
 
-    return [documents[int(i)] for i in scores.argsort(descending=True)[:top_k]]
+"""
+função para gerar embeddings da pergunta. 
+"""
+def gerar_embeddings_pergunta(pergunta):
+    model = modelo_de_embedding
+    sentences = pergunta
+    embeddings1 = model.encode_query(sentences)
+    return embeddings1

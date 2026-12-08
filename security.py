@@ -8,6 +8,6 @@ def gerar_hash(inserir_senha):
     return hash
 
 
-def verificar_hash(inserir_senha, hash_salvo):
+def verificar_hash(hash_salvo, inserir_senha):
     senha = senha_hash.verify(hash_salvo, inserir_senha)
     return senha

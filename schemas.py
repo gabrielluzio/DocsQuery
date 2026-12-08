@@ -19,6 +19,8 @@ class cadastro(BaseModel):
               raise ValueError("nome nao pode conter caracteres especiais. ")
         return value_nome.strip()
 
+    
+
 
 
 class login(BaseModel):

@@ -11,14 +11,16 @@ from jwt_handler import gerar_token
 from service_ia import analisar
 from dependencies import obter_usuario_id
 from chunks import chunks_por_usuario
-from embedding import gerar_embedding
+from sentence_transformers import SentenceTransformer
+from embedding  import gerar_embeddings_pergunta
+
 
 
 
 
 Router = APIRouter(prefix = "/auth", tags = ["/auth"]) 
 
-#rota para usuario fazer cadastro.
+#rota de cadastro.
 @Router.post("/cadastr")
 def rota_cadastro(pycadastro: cadastro, db: Session = Depends(get_db)):
      cadastro_usuario = usuarios(
@@ -26,12 +28,20 @@ def rota_cadastro(pycadastro: cadastro, db: Session = Depends(get_db)):
           email = pycadastro.email,
           senha = gerar_hash(pycadastro.senha)
      )
-     db.add(cadastro_usuario)
+
+     usuario= db.query(usuarios).filter(pycadastro.email == pycadastro.email).first()
+     if usuario:
+           raise HTTPException(
+        status_code=409,
+        detail="Este e-mail já está cadastrado."
+    )
+     
+     db.add(cadastro_usuario) 
      db.commit()
      return{"mensagem": "usuario cadastrado. "}
    
 
-#rota para usuario fazer login.
+#rota de login.
 @Router.post("/login")
 def rota_login(pylogin: login, db: Session = Depends(get_db)):
      usuario= db.query(usuarios).filter_by(email=pylogin.email).first()
@@ -43,8 +53,8 @@ def rota_login(pylogin: login, db: Session = Depends(get_db)):
     )
      try:
         senha_valida = verificar_hash(
-            pylogin.senha,
-            usuario.senha
+            usuario.senha,
+            pylogin.senha
         )
          
      except VerifyMismatchError:
@@ -66,20 +76,18 @@ def rota_login(pylogin: login, db: Session = Depends(get_db)):
      }
 
 
+
 @Router.post("/pergunta_usuario")
 def funcao_pergunta(pergunta_local:pergunta_pydantic,   usuario_id: int = Depends(obter_usuario_id)):
-     chunks = chunks_por_usuario.get(usuario_id)
+     """funçao para enviar a pergunta do usuario para o gemini."""
 
+     chunks = chunks_por_usuario.get(usuario_id)
      if not chunks: # identifica se existe um chunks, caso não, retorna um erro
          raise HTTPException(status_code=404, detail="Envie um PDF antes de fazer perguntas.")
      
      pergunta_final = pergunta_local.parametro_pergunta
+     analise_do_gemini = analisar(chunks, pergunta_final)#retorno para o gemini
 
-     chunks = gerar_embedding(usuario_id,pergunta_final)
+     funcao_embeddings_da_pergunta =  gerar_embeddings_pergunta(pergunta_final) # chamada de função para gerar embeddings das perguntas
 
-     return analisar(chunks, pergunta_final)#retorno para o gemini
-     
-
-  
-
-
+     return analise_do_gemini, funcao_embeddings_da_pergunta.tolist() 

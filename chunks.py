@@ -1,9 +1,9 @@
 import re
+#from sentence_transformers import SentenceTransformer
 
 chunks_por_usuario: dict[int, list[str]] = {} #dicionario para fazer armazenamento temporario dos chunks
 
 def criar_chunks(texto, tamanho_maximo=150, overlap=30):
-
     # tratamento de erros
     if tamanho_maximo <= 0:
         raise ValueError("o tamanho deve ser positivo. ")
@@ -54,6 +54,17 @@ def criar_chunks(texto, tamanho_maximo=150, overlap=30):
 
 
 
+'''def gerar_embedding(chunks):
+    model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    setences = chunks
 
-             
+    embeddings = model.encode(setences)
 
+    #similarities = model.similarity(embeddings)
+
+    for index, setence in enumerate(setences):
+        print(f"{index} = {setence}")
+    return embeddings
+                
+
+chunks_embedding = gerar_embedding(chunks)'''

@@ -3,11 +3,16 @@ from fastapi import APIRouter, Depends
 from fastapi import  HTTPException
 import pymupdf
 from dependencies import obter_usuario_id
-from chunks import criar_chunks, chunks_por_usuario
+from chunks import criar_chunks
 from service_ia import analisar
+from sentence_transformers import SentenceTransformer
+from chunks import chunks_por_usuario
+from routes import funcao_pergunta
+from embedding import gerar_embeddings_chunks
 
 
 Router_documentos = APIRouter(prefix= "/documentos", tags=["documentos"], dependencies=[Depends(obter_usuario_id)])
+     
 
 @Router_documentos.post("/criar_documentos")
 async def upload_file(arquivo: UploadFile, usuario_id:int = Depends(obter_usuario_id)):
@@ -63,8 +68,10 @@ async def upload_file(arquivo: UploadFile, usuario_id:int = Depends(obter_usuari
     
     texto_completo = "\n".join(paginas) # juntando a lista paginas com uma quebra de linha para separar uma pagina da outra do pdf
     chunks = criar_chunks(texto_completo)# chamando a funçao para criar os chunks do texto extraido
-
+    
     chunks_por_usuario[usuario_id] = chunks  # adicionando chunks ja criados no dicionario "chunks_por_usuario"
-    return {"mensagem": f"documento processado com sucesso."}
 
+
+    funcao_embeddings_do_chunks = gerar_embeddings_chunks(chunks)# chamada de função para gerar embedding dos chunks
+    return {"mensagem": f"embedding do chunks {funcao_embeddings_do_chunks}"}
 
