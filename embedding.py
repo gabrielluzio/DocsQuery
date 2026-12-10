@@ -1,4 +1,5 @@
 from sentence_transformers import SentenceTransformer
+from chroma_db import funcao_chroma, busca_semantica
 
 
 """
@@ -18,6 +19,7 @@ def gerar_embeddings_chunks(chunks):
     sentences = chunks
     embeddings1 = model.encode(sentences)
     return embeddings1
+    #return funcao_chroma(embeddings1)
 
 
 """
@@ -27,4 +29,4 @@ def gerar_embeddings_pergunta(pergunta):
     model = modelo_de_embedding
     sentences = pergunta
     embeddings1 = model.encode_query(sentences)
-    return embeddings1
+    return busca_semantica(embeddings1)
